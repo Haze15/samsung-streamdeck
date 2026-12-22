@@ -1,0 +1,9 @@
+node_modules/
+dist/
+dist-electron/
+*.apk
+.gradle/
+android/.gradle/
+android/app/build/
+android/build/
+local.properties
