@@ -21,6 +21,8 @@ jobs:
 
   android:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     defaults:
       run:
         working-directory: android
@@ -39,3 +41,23 @@ jobs:
         with:
           name: app-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
+      # Actions-artifact storage (Azure blob) isn't reachable from the dev
+      # sandbox that drives this repo, so also publish the APK as a plain
+      # git-tracked file on a dedicated branch — plain `git fetch` always works.
+      - name: Publish APK to builds/apk branch
+        run: |
+          mkdir -p /tmp/apk-out
+          cp app/build/outputs/apk/debug/app-debug.apk /tmp/apk-out/samsung-streamdeck-debug.apk
+          git config user.email "ci@local"
+          git config user.name "ci-bot"
+          git fetch origin builds/apk 2>/dev/null || true
+          if git show-ref --verify --quiet refs/remotes/origin/builds/apk; then
+            git checkout -B builds/apk origin/builds/apk
+          else
+            git checkout --orphan builds/apk
+            git rm -rf -- :/ > /dev/null 2>&1 || true
+          fi
+          cp /tmp/apk-out/samsung-streamdeck-debug.apk .
+          git add samsung-streamdeck-debug.apk
+          git commit -m "apk: ${{ github.sha }}" --allow-empty
+          git push origin builds/apk --force
