@@ -19,6 +19,41 @@ jobs:
       - run: npx tsc -p electron/tsconfig.json --noEmit
       - run: npx vite build
 
+  desktop-exe:
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    defaults:
+      run:
+        working-directory: desktop
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '20' }
+      - run: npm install
+      - run: npm run rebuild
+      - run: npx vite build
+      - run: npx tsc -p electron/tsconfig.json
+      - run: npx electron-builder --win --publish never
+      - name: Publish installer to builds/exe branch
+        run: |
+          mkdir -p /tmp/exe-out
+          cp release/*.exe /tmp/exe-out/samsung-streamdeck-setup.exe
+          git config user.email "ci@local"
+          git config user.name "ci-bot"
+          git fetch origin builds/exe 2>/dev/null || true
+          if git show-ref --verify --quiet refs/remotes/origin/builds/exe; then
+            git checkout -B builds/exe origin/builds/exe
+          else
+            git checkout --orphan builds/exe
+            git rm -rf -- :/ > /dev/null 2>&1 || true
+          fi
+          cp /tmp/exe-out/samsung-streamdeck-setup.exe .
+          git add samsung-streamdeck-setup.exe
+          git commit -m "exe: ${{ github.sha }}" --allow-empty
+          git push origin builds/exe --force
+
   android:
     runs-on: ubuntu-latest
     permissions:

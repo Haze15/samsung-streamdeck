@@ -42,6 +42,7 @@
   "build": {
     "appId": "com.samsungstreamdeck.app",
     "files": ["dist", "dist-electron"],
+    "directories": { "output": "release" },
     "win": { "target": "nsis" }
   }
 }
